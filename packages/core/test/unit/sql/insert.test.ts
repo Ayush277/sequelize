@@ -1,5 +1,6 @@
 import { DataTypes } from '@sequelize/core';
 import { expect } from 'chai';
+import oracledb from 'oracledb';
 import { createSequelizeInstance, expectsql, sequelize } from '../../support';
 
 const queryGenerator = sequelize.dialect.queryGenerator;
@@ -182,7 +183,12 @@ describe('QueryGenerator#insertQuery with dates', () => {
             mariadb: { sequelize_1: '2015-01-20 01:00:00.000' },
             // These dialects do specify the offset, so they can use whichever offset they want.
             postgres: { sequelize_1: '2015-01-20 01:00:00.000 +01:00' },
-            oracle: { sequelize_1: new Date(Date.UTC(2015, 0, 20)) },
+            oracle: {
+              sequelize_1: {
+                type: oracledb.DB_TYPE_TIMESTAMP_LTZ,
+                val: new Date(Date.UTC(2015, 0, 20)),
+              },
+            },
           },
         },
       );
@@ -228,7 +234,12 @@ describe('QueryGenerator#insertQuery with dates', () => {
           sqlite3: { sequelize_1: '2015-01-20 00:00:00.000 +00:00' },
           mssql: { sequelize_1: '2015-01-20 00:00:00.000 +00:00' },
           postgres: { sequelize_1: '2015-01-20 00:00:00.000 +00:00' },
-          oracle: { sequelize_1: new Date(Date.UTC(2015, 0, 20)) },
+          oracle: {
+            sequelize_1: {
+              type: oracledb.DB_TYPE_TIMESTAMP_LTZ,
+              val: new Date(Date.UTC(2015, 0, 20)),
+            },
+          },
         },
       },
     );
@@ -273,7 +284,12 @@ describe('QueryGenerator#insertQuery with dates', () => {
           sqlite3: { sequelize_1: '2015-01-20 01:02:03.089 +00:00' },
           postgres: { sequelize_1: '2015-01-20 01:02:03.089 +00:00' },
           mssql: { sequelize_1: '2015-01-20 01:02:03.089 +00:00' },
-          oracle: { sequelize_1: new Date(Date.UTC(2015, 0, 20, 1, 2, 3, 89)) },
+          oracle: {
+            sequelize_1: {
+              type: oracledb.DB_TYPE_TIMESTAMP_LTZ,
+              val: new Date(Date.UTC(2015, 0, 20, 1, 2, 3, 89)),
+            },
+          },
         },
       },
     );
