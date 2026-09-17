@@ -2,6 +2,7 @@
 
 import { AbstractQueryInterface, QueryTypes } from '@sequelize/core';
 import { getIndexColumnNames } from '@sequelize/core/_non-semver-use-at-your-own-risk_/model-internals.js';
+import { isWhereEmpty } from '@sequelize/core/_non-semver-use-at-your-own-risk_/utils/query-builder-utils.js';
 import { assertNoReservedBind } from '@sequelize/core/_non-semver-use-at-your-own-risk_/utils/sql.js';
 import { OracleQueryInterfaceInternal } from './query-interface.internal.js';
 
@@ -57,20 +58,15 @@ export class OracleQueryInterface extends AbstractQueryInterface {
 
     options.upsertKeys = [...new Set(options.upsertKeys)];
 
-    let whereHasNull = false;
+    if (isWhereEmpty(where) || primaryKeys.some(columnName => where[columnName] === null)) {
+      where = {};
 
-    primaryKeys.forEach(element => {
-      if (where[element] === null) {
-        whereHasNull = true;
+      if (options.upsertKeys.every(columnName => insertValues[columnName] != null)) {
+        for (const columnName of options.upsertKeys) {
+          const attribute = model.modelDefinition.columns.get(columnName);
+          where[attribute?.attributeName ?? columnName] = insertValues[columnName];
+        }
       }
-    });
-
-    if (whereHasNull === true) {
-      where = options.upsertKeys.reduce((result, attribute) => {
-        result[attribute] = insertValues[attribute];
-
-        return result;
-      }, {});
     }
 
     if (typeof tableName === 'object') {
