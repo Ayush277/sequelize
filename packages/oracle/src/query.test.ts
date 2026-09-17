@@ -3,6 +3,7 @@ import {
   DatabaseError,
   DataTypes,
   ForeignKeyConstraintError,
+  QueryTypes,
   Sequelize,
   UniqueConstraintError,
   UnknownConstraintError,
@@ -149,5 +150,35 @@ describe('OracleQuery#run', () => {
       sql: 'ALTER TABLE "users" DROP CONSTRAINT "unknown"',
       cause: driverError,
     });
+  });
+});
+
+describe('OracleQuery#formatResults', () => {
+  it('sets the parsed values returned by an upsert on the instance', () => {
+    const sequelize = new Sequelize({ dialect: OracleDialect });
+    const Article = sequelize.define(
+      'Article',
+      {
+        metadata: { type: DataTypes.JSON, columnName: 'meta_data' },
+        published: DataTypes.BOOLEAN,
+      },
+      { timestamps: false },
+    );
+    const instance = Article.build({});
+    const query = new OracleQuery({}, sequelize, {
+      model: Article,
+      instance,
+      type: QueryTypes.UPSERT,
+      outBindAttributes: { id: {}, meta_data: {}, published: {} },
+      plain: false,
+      raw: false,
+    });
+
+    query.sql = 'BEGIN … END;';
+
+    const result = query.formatResults({ outBinds: [5, Buffer.from('{"tags":["a"]}'), '1', 0] });
+
+    expect(result).to.deep.eq([instance, true]);
+    expect(instance.get()).to.deep.eq({ id: 5, metadata: { tags: ['a'] }, published: true });
   });
 });
